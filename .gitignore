@@ -1,0 +1,23 @@
+# Downloaded model weights (fetch via HuggingFace, see README)
+/Model/
+/Gemma4/
+
+# Vendored/cloned dependency (auto-cloned by backend/setup_check.py)
+/backend/musubi-tuner/
+
+# Python virtual environments (auto-created by start.bat / setup_check.py)
+/venv/
+/venv_captioner/
+
+# Training outputs / user data
+/Output/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor/OS cruft
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

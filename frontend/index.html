@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krea2 LoRA Factory</title>
+    <link rel="stylesheet" href="style.css?v=1">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div>
+            <h1>Krea2 LoRA Factory</h1>
+            <p style="font-size: 0.75rem; color: var(--text-secondary);">v1.0 (musubi-tuner powered)</p>
+        </div>
+
+        <nav>
+            <div class="nav-item active" data-tab="dataset">
+                <span class="step-chip">Step 1</span>
+                <div class="nav-label">
+                    <span>📁</span> <span>データセット準備<br><small>Dataset Prep</small></span>
+                </div>
+            </div>
+            <div class="nav-item" data-tab="caption">
+                <span class="step-chip">Step 2</span>
+                <div class="nav-label">
+                    <span>📝</span> <span>キャプション編集<br><small>Caption Editor</small></span>
+                </div>
+            </div>
+            <div class="nav-item" data-tab="config">
+                <span class="step-chip">Step 3</span>
+                <div class="nav-label">
+                    <span>⚙️</span> <span>学習設定<br><small>Configuration</small></span>
+                </div>
+            </div>
+            <div class="nav-item" data-tab="train">
+                <span class="step-chip">Step 4</span>
+                <div class="nav-label">
+                    <span>🚀</span> <span>トレーニング実行<br><small>Execution</small></span>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- Dataset Tab -->
+        <section id="tab-dataset" class="tab-content">
+            <h2>データセット準備 / Dataset Prep</h2>
+
+            <div class="card">
+                <h3 style="margin-bottom: 1rem;">💡 画像素材のヒント / Material Tips</h3>
+                <div class="hint-box">
+                    <strong>💡 キャラクター学習のコツ (Character LoRA):</strong><br>
+                    衣装や背景が異なる高品質な画像を15〜30枚程度用意しましょう。<br>
+                    <span class="lang-en">Tip: Prepare 15-30 high-quality images with diverse poses and backgrounds.</span>
+                </div>
+                <div class="hint-box">
+                    <strong>💡 解像度について (Resolution):</strong><br>
+                    Krea2は1024x1024前後での学習を推奨しています。アスペクト比はバラバラでも自動調整されます（バケット機能）。<br>
+                    <span class="lang-en">Resolution: 1024x1024 is recommended. Various aspect ratios are supported via buckets.</span>
+                </div>
+                <div class="hint-box">
+                    <strong>💡 キャプションについて (Captions):</strong><br>
+                    Krea2はDanbooruタグではなく、<strong>自然文のキャプション</strong>で学習します。次のステップでAI (Gemma)による自動生成、または手動編集ができます。<br>
+                    <span class="lang-en">Krea2 trains on natural-language captions, not booru tags. The next step can auto-generate them with a local Gemma model.</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="form-group">
+                    <label>画像フォルダのパス (Dataset Path)</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="dataset-path" placeholder="C:\path\to\your\images">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseFolder()">参照 (Browse)</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="validatePath()">次へ進む / Next Step</button>
+            </div>
+        </section>
+
+        <!-- Caption Tab -->
+        <section id="tab-caption" class="tab-content" style="display: none;">
+            <h2>キャプションエディタ / Caption Editor</h2>
+            <div class="card" style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                <p style="color: var(--text-secondary); flex: 1; font-size: 0.85rem;">
+                    各画像の自然文キャプションを直接編集できます。トリガーワードは先頭にカンマ区切りで追加するのが一般的です。<br>
+                    (Edit each image's natural-language caption directly. It's common to prepend a comma-separated trigger word.)
+                </p>
+                <button class="btn btn-secondary"
+                    style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: white;"
+                    onclick="refreshDataset()">🔄 再読み込み / Refresh</button>
+            </div>
+
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <h3 style="margin-bottom: 0.8rem; font-size: 0.9rem;">🤖 ローカルAIによる自動キャプション生成 / Local AI Auto-Captioning</h3>
+                <div class="hint-box">
+                    <strong>⚠️ Gemmaモデルは事前に手動ダウンロードが必要です / Gemma requires a manual one-time download:</strong><br>
+                    1. <a href="https://huggingface.co/google/gemma-4-E4B-it" target="_blank" style="color: var(--accent-blue);">huggingface.co/google/gemma-4-E4B-it</a>
+                    等のモデルページでライセンスに同意 (Acknowledge license)<br>
+                    2. アクセストークンを発行し、コマンドプロンプトで一度だけ <code>huggingface-cli login</code> を実行<br>
+                    3. 以下のコマンドでフォルダにダウンロード:<br>
+                    <code style="display:block; margin: 0.4rem 0; padding: 0.4rem; background: rgba(0,0,0,0.3); border-radius: 0.3rem; font-size: 0.75rem;">huggingface-cli download google/gemma-4-E4B-it --local-dir "C:\models\gemma-4-E4B-it"</code>
+                    4. ダウンロードしたフォルダを下の欄に指定してください。<br>
+                    <span class="lang-en">Gemma is a gated model. Accept the license on its Hugging Face page, log in once with huggingface-cli login, then download it locally with the command above. This app only loads from the local folder — it never authenticates at runtime.</span>
+                </div>
+                <div class="form-group">
+                    <label>Gemmaモデルのフォルダパス / Gemma Model Folder Path</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="captioner-model-path" placeholder="C:\models\gemma-4-E4B-it">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseCaptionerModel()">参照 / Browse</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>トリガーワード（任意） / Trigger Word (optional)</label>
+                    <input type="text" id="trigger-word" placeholder="例: my_character_name">
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.4rem;">
+                        指定すると、生成されたキャプションの先頭に「トリガーワード, 」の形で自動的に付加されます。<br>
+                        (If set, it is automatically prepended as "trigger_word, " to every generated caption.)
+                    </p>
+                </div>
+                <button id="run-captioner-btn" class="btn btn-primary" onclick="runAutoCaptioning()">🚀 自動キャプション生成実行 / Run Auto-Captioning</button>
+            </div>
+
+            <div id="caption-progress-container" class="card" style="display: none; margin-bottom: 1rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span id="caption-progress-text">生成進捗 (Progress): 0 / 0</span>
+                    <span id="caption-progress-percent">0%</span>
+                </div>
+                <div style="width: 100%; background: rgba(255,255,255,0.1); border-radius: 0.25rem; height: 1rem; overflow: hidden;">
+                    <div id="caption-progress-bar"
+                        style="width: 0%; height: 100%; background: var(--accent-orange); transition: width 0.3s ease;"></div>
+                </div>
+            </div>
+
+            <div class="caption-editor-grid" id="caption-editor-content">
+                <div class="card image-caption-card placeholder-card">
+                    <div class="caption-preview-img"
+                        style="background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--text-secondary); text-align: center;">
+                        サンプル表示<br>(Sample)</div>
+                    <textarea class="caption-textarea" disabled>my_character, a woman standing in a sunlit garden, wearing a white dress, soft natural lighting, photorealistic style</textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- Config Tab -->
+        <section id="tab-config" class="tab-content" style="display: none;">
+            <h2>学習設定 / Configuration</h2>
+
+            <div class="card" style="display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem;">
+                <span style="font-size: 1.5rem;">🖥️</span>
+                <div style="flex: 1;">
+                    <h4 style="margin-bottom: 0.2rem; color: var(--text-secondary); font-size: 0.8rem;">GPU情報 (GPU Info)</h4>
+                    <div id="gpu-info-display" style="font-weight: 600; color: var(--accent-orange);">情報を取得中...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="hint-box">
+                    <strong>📦 必要なモデルファイル / Required Model Files:</strong><br>
+                    ・Raw DiT: <a href="https://huggingface.co/krea/Krea-2-Raw" target="_blank" style="color: var(--accent-blue);">krea/Krea-2-Raw</a> (raw.safetensors)<br>
+                    ・VAE: Comfy-Org Qwen-Image-Edit の qwen_image_vae.safetensors<br>
+                    ・テキストエンコーダー: Comfy-Org Qwen3-VL の qwen3vl_4b_bf16.safetensors<br>
+                    学習は必ずRawモデルに対して行い、生成したLoRAをTurboモデルに適用してください。<br>
+                    <span class="lang-en">Always train on the Raw checkpoint. Apply the resulting LoRA to the Turbo checkpoint for fast inference.</span>
+                </div>
+                <div class="form-group">
+                    <label>Raw DiTモデルのパス / Krea2 Raw DiT Path (.safetensors)</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="dit-path" placeholder="C:\path\to\raw.safetensors">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseFile('dit-path')">参照 / Browse</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>VAEのパス / Qwen-Image VAE Path (.safetensors)</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="vae-path" placeholder="C:\path\to\qwen_image_vae.safetensors">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseFile('vae-path')">参照 / Browse</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>テキストエンコーダーのパス / Qwen3-VL-4B Text Encoder Path</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="text-encoder-path" placeholder="C:\path\to\qwen3vl_4b_bf16.safetensors">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseFile('text-encoder-path')">参照 / Browse</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>出力先フォルダ / Output Directory</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="output-dir" placeholder="C:\path\to\output">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseOutput()">参照 / Browse</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>LoRA名称 / Output Name</label>
+                    <input type="text" id="output-name" value="my_krea2_lora">
+                </div>
+                <div class="form-group">
+                    <label>ComfyUIのlorasフォルダ（任意） / ComfyUI loras Folder (optional)</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="comfy-loras-dir" placeholder="C:\ComfyUI\models\loras">
+                        <button class="btn btn-secondary"
+                            style="background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: white;"
+                            onclick="browseComfyDir()">参照 / Browse</button>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.4rem; line-height: 1.4;">
+                        指定すると、学習完了後に自動でこのフォルダへLoRAファイルをコピーします。Krea2のLoRAはComfyUIとネイティブ互換のため変換は不要です。<br>
+                        (If set, the trained LoRA is auto-copied here after training. Krea2 LoRAs are natively ComfyUI-compatible, no conversion needed.)
+                    </p>
+                </div>
+                <div class="form-group">
+                    <label>学習回数 / Epochs</label>
+                    <input type="number" id="epochs" value="16">
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.4rem; line-height: 1.4;">
+                        画像を何周学習させるか。15〜30枚程度なら10〜16が目安です。<br>
+                        (Number of times to train over the dataset. Recommend 10-16 for 15-30 images.)
+                    </p>
+                </div>
+                <div class="form-group">
+                    <label>オプティマイザー / Optimizer</label>
+                    <select id="optimizer-type" onchange="toggleOptimizerSettings()">
+                        <option value="adamw8bit" selected>AdamW8bit（標準・初心者向け / Default）</option>
+                        <option value="Prodigy">Prodigy（学習率自動調整 / Auto LR）</option>
+                        <option value="DAdaptAdam">DAdaptation - DAdaptAdam（学習率自動調整 / Auto LR）</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="optimizer-low-vram-section" style="display: none;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="checkbox" id="optimizer-low-vram" style="width: auto; margin: 0;">
+                        <span>Prodigy/DAdaptation使用時に低VRAM対策を強化する / Extra low-VRAM offset for Prodigy/DAdaptation</span>
+                    </label>
+                </div>
+
+                <div class="form-group" id="lr-adamw-section">
+                    <label>学習率 / Learning Rate</label>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem; background: rgba(255,255,255,0.02); padding: 0.8rem; border-radius: 0.5rem; border: 1px solid var(--glass-border);">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="radio" name="learning-rate" value="1e-4" checked style="width: auto; margin: 0;">
+                            <span>1e-4 <span style="color: var(--text-secondary); font-size: 0.85rem;">（Krea2公式推奨デフォルト）</span></span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="radio" name="learning-rate" value="5e-5" style="width: auto; margin: 0;">
+                            <span>5e-5 <span style="color: var(--text-secondary); font-size: 0.85rem;">（バランス重視）</span></span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="radio" name="learning-rate" value="2e-5" style="width: auto; margin: 0;">
+                            <span>2e-5 <span style="color: var(--text-secondary); font-size: 0.85rem;">（じっくり学習、高精度）</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" id="lr-prodigy-section" style="display: none;">
+                    <label>学習率 / Learning Rate（Prodigy / DAdaptation用）</label>
+                    <input type="number" id="prodigy-lr" value="1.0" step="0.1" min="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>VRAM節約モード / VRAM Optimization</label>
+                    <select id="vram-mode">
+                        <option value="high">高画質 / High Quality (VRAM 24GB+)</option>
+                        <option value="balanced" selected>バランス / Balanced (VRAM 16GB前後, fp8 + blocks_to_swap=16)</option>
+                        <option value="low">低容量 / Low VRAM (VRAM 12GB, fp8 + blocks_to_swap=26)</option>
+                    </select>
+                </div>
+                <div class="hint-box">
+                    <strong>💡 初心者へのアドバイス / Advice:</strong><br>
+                    12GB VRAM環境の場合は「低容量」を選んでください。基本的には「バランス」で問題ありません。<br>
+                    (Choose "Low VRAM" for a 12GB GPU. "Balanced" is fine otherwise.)
+                </div>
+
+                <div class="form-group" style="margin-top: 1rem; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-secondary); font-size: 0.85rem;">
+                        <input type="checkbox" id="enable-advanced" style="width: auto; margin: 0;" onchange="toggleAdvancedSettings()">
+                        <span>上級設定（意味がわからない場合は変更しないでください） / Advanced Settings</span>
+                    </label>
+                    <div id="advanced-settings-container"
+                        style="display: none; flex-direction: column; margin-top: 1rem; gap: 1rem; background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--glass-border);">
+                        <div style="display: flex; gap: 1rem;">
+                            <div style="flex: 1;">
+                                <label style="font-size: 0.8rem;">ランク (network_dim)</label>
+                                <input type="number" id="lora-rank" value="32" min="1" max="128" style="margin-top: 0.3rem;">
+                            </div>
+                            <div style="flex: 1;">
+                                <label style="font-size: 0.8rem;">アルファ (network_alpha)</label>
+                                <input type="number" id="lora-alpha" value="32" min="1" max="128" style="margin-top: 0.3rem;">
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem;">Discrete Flow Shift</label>
+                            <input type="number" id="discrete-flow-shift" value="2.5" step="0.1" style="margin-top: 0.3rem;">
+                            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.4rem;">1024x1024学習時のKrea2公式推奨値は2.5です。</p>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem;">オプティマイザー追加引数 / Optimizer Args</label>
+                            <input type="text" id="optimizer-args" placeholder="例: decouple=True weight_decay=0.01" style="margin-top: 0.3rem;">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed var(--glass-border);">
+                    <h4 style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">🛠️ トラブルシューティング (Troubleshooting)</h4>
+                    <button id="setup-scripts-btn" class="btn btn-secondary" style="font-size: 0.75rem; width: 100%;"
+                        onclick="setupScripts()">学習環境の再構築 (musubi-tunerを取得/更新) / Repair Environment</button>
+                    <p id="setup-progress-text" style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.4rem; display: none; text-align: center;">
+                        ⏳ 修復中です。しばらくお待ちください... / Repairing, please wait...
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Train Tab -->
+        <section id="tab-train" class="tab-content" style="display: none;">
+            <h2>トレーニング実行 / Execution</h2>
+            <div class="card">
+                <div id="console-output"
+                    style="background: black; padding: 1rem; border-radius: 0.5rem; height: 300px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; color: #2dd4bf;">
+                    待機中... (Waiting to start)
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem;">
+                    <button class="btn btn-primary" id="start-train-btn"
+                        style="width: 100%; font-weight: bold; font-size: 1.1rem; padding: 1rem;"
+                        onclick="startTraining()">
+                        🚀 LoRA学習開始 / Start Training
+                    </button>
+
+                    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; display: flex; flex-direction: column; gap: 0.6rem;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-secondary); font-size: 0.85rem; user-select: none;">
+                            <input type="checkbox" id="auto-shutdown" style="width: auto;">
+                            <span>トレーニング完了後にPCをシャットダウンする / Shutdown after completion</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js?v=1"></script>
+</body>
+
+</html>
